@@ -1,0 +1,93 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>StereoDeck 30</title>
+<style>
+*{box-sizing:border-box}body{background:#080f17;color:#deedf8;font:14px system-ui;margin:0 auto;max-width:1320px;padding:14px;color-scheme:dark}header,nav,section,.line{display:flex;align-items:center;gap:7px;flex-wrap:wrap}header{justify-content:space-between}h1{font-size:21px;letter-spacing:-1px;margin:4px 0}b,output{color:#4ce3bf}small{color:#93abbf;letter-spacing:1px}section{background:#101d29;border:1px solid #233547;border-radius:14px;padding:12px;margin:12px 0}button,select,.open{background:#1c3042;border:1px solid #32485c;color:#e6f1ff;font:600 13px system-ui;border-radius:9px;padding:10px;min-height:42px}button.on,.open{background:#54e4bd;color:#062f29;border-color:transparent}audio{width:100%;height:42px}#song{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}canvas{width:100%;height:110px}#rack{display:flex;overflow:auto;width:100%;padding-bottom:10px}.strip{flex:1 0 44px;text-align:center;font:12px monospace;border-right:1px solid #253142}.strip input{writing-mode:vertical-lr;direction:rtl;width:38px;height:165px;margin:10px auto;display:block}input{accent-color:#54e4bd}output{font:12px monospace}.line{width:100%}.line input{flex:1;min-width:75px}.line output{width:71px;text-align:right}.line span{width:90px}#meters{width:100%;font:11px monospace}i{display:inline-block;width:90%;background:linear-gradient(90deg,#2dc6aa 65%,#ffcb62 87%,#ff5656);height:7px;margin-left:10px;border-radius:2px}#msg{color:#fac681}summary{padding:10px}pre{white-space:pre-wrap}button:active{opacity:.7}
+</style>
+<header><div><small>STEREO PROCESSOR</small><h1>StereoDeck <b>30</b></h1></div><button id=power class=on>EQ ON</button></header>
+<section><label class=open>＋ เปิดเพลง<input hidden type=file accept="audio/*" id=file></label><div id=song>เลือกไฟล์ MP3 หรือ WAV</div><audio controls></audio><div id=meters>L<i></i><br>R<i></i></div></section>
+<nav><button id=left>L</button><button id=right>R</button><button id=link>LINK</button><select id=preset><option value="">Preset</option><option>Flat</option><option>Bass</option><option>Vocal</option><option>Warm</option></select><button id=save>บันทึก</button><button id=load>เรียกคืน</button></nav>
+<p id=msg></p>
+<section><small>EQ RESPONSE · ±18 dB</small><canvas width=960 height=220></canvas><small>30 BAND · ±12 dB　 เลื่อนซ้าย–ขวาเพื่อดูทุกย่าน →</small><div id=rack></div></section>
+<section><small>PARAMETRIC EQ · 1 BAND / CHANNEL</small><div id=peq style="width:100%"></div></section>
+<section><small>MASTER · STEREO</small><div id=master style="width:100%"></div><button id=limit>Limiter</button><button id=reset>รีเซ็ตทั้งหมด</button></section>
+<small>LOCAL AUDIO ONLY · 0.7</small>
+<details><summary>วิธีใช้ / Open source</summary>เปิดเพลงจากเครื่องแล้วกดเล่น เริ่มที่ระดับเสียงต่ำ ปุ่ม LINK จะปรับเฉพาะแถบที่ขยับให้เท่ากันทั้งสองข้าง กราฟแสดง EQ ก่อนส่วน Master สีเขียวคือ L สีส้มคือ R ความกว้าง 0% คือโมโน 100% คือสเตอริโอเดิม บันทึกได้ 1 ชุดในเครื่อง ปุ่ม EQ OFF ปิดเฉพาะกราฟิกและพาราเมตริก
+<pre>EQ response adapted from NAudio BiQuadFilter.SetPeakingEq
+Copyright 2020 Mark Heath
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+</pre></details>
+<script>
+const $=id=>document.getElementById(id),audio=document.querySelector('audio'),freq=[25,31.5,40,50,63,80,100,125,160,200,250,315,400,500,630,800,1000,1250,1600,2000,2500,3150,4000,5000,6300,8000,10000,12500,16000,20000];
+const init=()=>({ch:[0,1].map(()=>[...freq.map(()=>0),1000,1,0]),pre:-8,width:100,threshold:-4,lim:true});
+let state=init(),side=0,linked=true,on=true,ctx,chains,vol,mix,comp,meters,output,url;
+function start(){
+ if(ctx){ctx.resume();return}
+ ctx=new AudioContext();ctx.resume();
+ let src=ctx.createMediaElementSource(audio),split=ctx.createChannelSplitter(2),merge=ctx.createChannelMerger(2);
+ vol=ctx.createGain();vol.channelCount=2;vol.channelCountMode='explicit';src.connect(vol);vol.connect(split);
+ mix=[];chains=[0,1].map(c=>{
+ let head=ctx.createGain();split.connect(head,c);
+ let nodes=Array.from({length:31},()=>{let n=ctx.createBiquadFilter();n.type='peaking';head.connect(n);head=n;return n});
+ for(let j=0;j<2;j++){let g=ctx.createGain();head.connect(g);g.connect(merge,0,j);mix.push(g)}
+ return nodes});
+ comp=ctx.createDynamicsCompressor();comp.knee.value=0;comp.attack.value=.003;comp.release.value=.15;
+ merge.connect(comp);output=ctx.createChannelSplitter(2);comp.connect(output);comp.connect(ctx.destination);
+ meters=[0,1].map(c=>{let m=ctx.createAnalyser();m.fftSize=1024;output.connect(m,c);return m});apply();meter()
+}
+let buf=new Float32Array(1024);
+function meter(){meters.forEach((m,c)=>{m.getFloatTimeDomainData(buf);let s=0;for(let x of buf)s+=x*x;
+ document.querySelectorAll('i')[c].style.clipPath='inset(0 '+Math.max(0,Math.min(100,-10*Math.log10(s/buf.length+1e-10)*100/60))+'% 0 0)'});
+ requestAnimationFrame(meter)}
+$('file').onchange=e=>{let f=e.target.files[0];if(!f)return;start();audio.pause();if(url)URL.revokeObjectURL(url);audio.src=url=URL.createObjectURL(f);$('song').textContent=f.name;$('msg').textContent='';e.target.value=''};
+audio.onplay=start;audio.onerror=()=>$('msg').textContent='อ่านไฟล์ไม่ได้ ลองเลือก MP3 หรือ WAV อื่น';
+function params(a,i){return i===30?[a[30],a[31],a[32]]:[freq[i],4.32,a[i]]}
+function apply(){
+ plot();if(!ctx)return;
+ const set=(p,x)=>p.setTargetAtTime(x,ctx.currentTime,.014);
+ chains.forEach((row,c)=>row.forEach((n,i)=>{let [f,q,g]=params(state.ch[c],i);set(n.frequency,Math.min(f,ctx.sampleRate*.49));set(n.Q,q);set(n.gain,on&&f<ctx.sampleRate*.49?g:0)}));
+ set(vol.gain,10**(state.pre/20));mix.forEach((n,i)=>set(n.gain,(1+(i===0||i===3?1:-1)*state.width/100)/2));
+ set(comp.threshold,state.lim?state.threshold:0);set(comp.ratio,state.lim?20:1)
+}
+// JS adaptation of NAudio SetPeakingEq, MIT. Evaluate H(z) for preview.
+function peak(f,q,g,rate){
+ let w=2*Math.PI*f/rate,alpha=Math.sin(w)/(2*q),a=10**(g/40);
+ return [1+alpha*a,-2*Math.cos(w),1-alpha*a,1+alpha/a,1-alpha/a]
+}
+function plot(){
+ let p=document.querySelector('canvas').getContext('2d'),rate=ctx?ctx.sampleRate:48000;
+ p.clearRect(0,0,960,220);p.font='21px monospace';p.fillStyle='#829ab0';
+ for(let y of [10,70,100,130,190]){p.fillRect(0,y,960,1)}
+ for(let f of [20,100,1000,10000]){let x=320*Math.log10(f/20);p.fillText(f>=1000?f/1000+'k':f,x,216)}
+ state.ch.forEach((a,c)=>{let filters=Array.from({length:31},(_,i)=>params(a,i)).filter(t=>on&&t[2]&&t[0]<rate*.49).map(t=>peak(...t,rate));
+ p.beginPath();p.strokeStyle=c?'#ffb26d':'#54e4bd';p.lineWidth=c?3:6;p.setLineDash(c?[10,7]:[]);
+ for(let x=0;x<=960;x+=2){let w=2*Math.PI*20*10**(x/320)/rate,cs=Math.cos(w),sn=Math.sin(w),db=0;
+ for(let [b,h,d,u,v] of filters){let mag=(r,t)=>((r+t)*cs+h)**2+((r-t)*sn)**2;db+=10*Math.log10(mag(b,d)/mag(u,v))}
+ p.lineTo(x,100-5*db)}p.stroke()})
+}
+function slider(box,label,key,min,max,step,unit,vertical=false){
+ let el=document.createElement('label');el.className=vertical?'strip':'line';let group=typeof key==='number',v=group?state.ch[side][key]:state[key];
+ el.innerHTML='<span>'+label+'</span><input type=range min="'+min+'" max="'+max+'" step="'+step+'" value="'+v+'"><output>'+v+unit+'</output>';$(box).append(el);
+ el.querySelector('input').oninput=e=>{let x=+e.target.value;el.lastChild.textContent=x+unit;if(group){state.ch[side][key]=x;if(linked)state.ch[1-side][key]=x}else state[key]=x;apply()}
+}
+function render(){
+ for(let id of ['rack','peq','master'])$(id).replaceChildren();
+ freq.forEach((f,i)=>slider('rack',f>=1000?f/1000+'k':f,i,-12,12,.5,'',true));
+ slider('peq','Frequency',30,20,20000,1,' Hz');slider('peq','Q',31,.2,12,.1,'');slider('peq','Gain',32,-12,12,.5,' dB');
+ slider('master','Preamp','pre',-24,6,.5,' dB');slider('master','Width','width',0,160,1,'%');slider('master','Threshold','threshold',-24,0,1,' dB');
+ for(let [id,val] of Object.entries({left:!side,right:side,link:linked,limit:state.lim,power:on}))$(id).classList.toggle('on',!!val);
+ $('power').textContent=on?'EQ ON':'EQ OFF';apply()
+}
+$('left').onclick=()=>{side=0;render()};$('right').onclick=()=>{side=1;render()};$('link').onclick=()=>{linked=!linked;render()};
+$('power').onclick=()=>{on=!on;render()};$('limit').onclick=()=>{state.lim=!state.lim;render()};
+$('reset').onclick=()=>{state=init();on=linked=true;side=0;render()};
+$('preset').onchange=e=>{let name=e.target.value;if(!name)return;state.ch.forEach((a,c)=>{if(linked||side===c)freq.forEach((f,i)=>a[i]=name==='Bass'?f<=125?3:0:name==='Vocal'?f>=800&&f<=4000?2:0:name==='Warm'?f<400?2:f>6000?-2:0:0)});e.target.value='';render()};
+$('save').onclick=()=>{try{localStorage.deck=JSON.stringify(state);$('msg').textContent='บันทึกแล้ว'}catch(e){$('msg').textContent='บันทึกไม่ได้'}};
+$('load').onclick=()=>{try{state=JSON.parse(localStorage.deck);render();$('msg').textContent='คืนค่าแล้ว'}catch(e){$('msg').textContent='ยังไม่มีค่าบันทึก'}};
+render()
+</script>
