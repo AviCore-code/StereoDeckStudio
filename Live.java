@@ -1,4 +1,4 @@
-package pro.weera.studio;
+package pro.weera.gold;
 import android.app.*;
 import android.content.*;
 import android.media.*;
@@ -66,7 +66,7 @@ public class Live extends Activity{
  box=new LinearLayout(this);box.setOrientation(1);box.setPadding(36,24,36,60);view.addView(box);
  view.setOnApplyWindowInsetsListener((v,i)->{v.setPadding(i.getSystemWindowInsetLeft(),i.getSystemWindowInsetTop(),i.getSystemWindowInsetRight(),i.getSystemWindowInsetBottom());return i.consumeSystemWindowInsets();});setContentView(view);
  label("StereoDeck    /    CONSOLE",25);
- button("เปิดมิกเซอร์   •   30 BAND   L / R",v->startActivity(new Intent(this,Panel.class)));
+ button("เปิดมิกเซอร์   •   30 BAND   L / R",v->startActivity(new Intent(this,Panel.class).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP)));
  label("01    YOUTUBE   /   ทดลอง • Android 10+",18);
  label("ระบบขอสิทธิ์แชร์หน้าจอและเสียงเพื่อรับเฉพาะเสียงแอป YouTube ไม่บันทึกภาพหรือเสียง กดตรวจแล้วเปิดวิดีโอ จากนั้นกลับมาดูมิเตอร์",14);
  yt=button("ตรวจเสียง YouTube",v->{if(Music.active)stopService(new Intent(this,Music.class));else authorize();});

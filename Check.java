@@ -1,4 +1,4 @@
-package pro.weera.studio;
+package pro.weera.gold;
 public class Check {
  public static void main(String[] args){
  Fx.gain=50;Fx.delay=200;Fx.echo=50;Fx.room=0;

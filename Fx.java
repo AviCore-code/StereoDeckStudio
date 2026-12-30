@@ -1,4 +1,4 @@
-package pro.weera.studio;
+package pro.weera.gold;
 public class Fx{
  public static volatile int gain=15,echo=16,delay=220,room=12,tone=0;
  private final float[] ring=new float[24001],a=new float[1429],b=new float[1789],c=new float[2131];

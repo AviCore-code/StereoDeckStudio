@@ -1,4 +1,4 @@
-package pro.weera.studio;
+package pro.weera.gold;
 // Peaking EQ coefficients adapted from NAudio SetPeakingEq. See assets/LICENSE.txt
 public class Bank{
  static final double[] hz={20,31,40,50,63,80,100,125,160,200,250,315,400,500,630,800,1000,1300,1600,2000,2500,3200,4000,5000,6300,8000,10000,12500,16000,20000};

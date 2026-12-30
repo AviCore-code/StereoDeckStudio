@@ -1,4 +1,4 @@
-package pro.weera.studio;
+package pro.weera.gold;
 import android.app.*;
 import android.content.*;
 import android.media.*;

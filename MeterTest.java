@@ -1,4 +1,4 @@
-package pro.weera.studio;
+package pro.weera.gold;
 public class MeterTest{
  public static void main(String[] args){
  Meter.visible=true;short[] buf=new short[48000];float[] out=new float[60];

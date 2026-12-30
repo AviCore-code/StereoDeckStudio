@@ -1,4 +1,4 @@
-package pro.weera.studio;
+package pro.weera.gold;
 public class Sweep{
  public static void main(String[] args){
  Bank.trim=0;double worst=0;

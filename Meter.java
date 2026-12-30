@@ -1,4 +1,4 @@
-package pro.weera.studio;
+package pro.weera.gold;
 // Constant-Q bandpass bank. Display peak envelope, full scale = 1.
 final class Meter {
  static final Meter music=new Meter(),input=new Meter();
