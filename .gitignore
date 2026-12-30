@@ -1,0 +1,9 @@
+out/
+*.apk
+*.idsig
+*.jks
+*.keystore
+.env
+local.properties
+*.class
+tmp/
