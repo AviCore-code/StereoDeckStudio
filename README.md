@@ -1,4 +1,4 @@
-StereoDeck Gold 0.8 • Android 8+ • pro.weera.gold
+StereoDeck Auto 0.9 • Android 8+ • pro.weera.gold.auto
 Standalone test APK. Stop other monitors before launching. Landscape EQ opens on launch. FILE plays local music through the gold mixer. PLAYER opens a separate legacy player. Rotate to landscape. PHOTO recalls approximate settings read from the supplied screenshot. Drag vertically from any position within a band. LINK mirrors future band edits. The left edge controls each row's level separately. Red line shows fader gains, not measured spectrum. SAVE and LOAD retain one stereo scene. Trim is separate. Local player remains a separate Web Audio console.
 USB stereo or mono mic (left EQ only) and optional Android 10+ YouTube capture. Capture depends on policy, may duplicate original and requires consent. Headphones recommended. STOP ALL ends services.
 Build using JDK 17+, SDK build tools 35 in PATH, zip and exported SDK_JAR, KEYSTORE and KS_PASS. Run bash build.sh with your own signing key.
@@ -8,3 +8,6 @@ Peaking coefficients adapted from https://github.com/naudio/NAudio/blob/master/N
 IN cycles YouTube, mic or USB, and file. RTA toggles meters. The display reads YouTube input when listening is off, processed stream when listening is on, or processed monitor audio. FILE uses Web Audio spectral bins. The meter represents filtered peaks relative to full scale, not calibrated sound pressure. Mono input is on L. EQ 5, 10, 15 and 30 change the number of visible faders. Arrows page between them. The red line connects the faders.
 MeterTest.java runs 60 stereo identification checks. Compile it with Bank.java and Meter.java.
 Reviewed https://github.com/goog75464-cell/tagunner-neo-ui/tree/f9a16685914254a9dc2ff8ef620e2a33daaf16b6 (game FPS controls, no license file). No code or assets imported from that project.
+
+0.9 Auto mode defaults on at cold start with Android 10+ and the official YouTube app. Consent is required per session. After the capture service is ready the app opens YouTube. Start a video yourself. The DSP monitor enables once after 50 ms of non-silent blocks. This does not silence the original. If sound doubles, switch off monitoring or stop YT via notification. Mic is separate and never started automatically. Disable auto in Live to open only the mixer. Last slider values persist locally. Initial monitor 25%, trim -9 dB. Separate application ID and test certificate for this build. No preset migration from Gold.
+Run AutoTest with AutoGate in addition to the existing JVM tests.

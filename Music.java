@@ -5,7 +5,7 @@ import android.media.*;
 import android.media.projection.*;
 import android.os.*;
 public class Music extends Service {
- static volatile boolean active,listen;
+ static volatile boolean active,listen,ready;
  static volatile int peak,volume=25;
  static volatile long seen;
  static volatile String status="ยังไม่ได้ตรวจเสียง";
@@ -25,13 +25,13 @@ public class Music extends Service {
  int uid=getPackageManager().getApplicationInfo(YT,0).uid;
  Intent token=i.getParcelableExtra("grant");
  projection=getSystemService(MediaProjectionManager.class).getMediaProjection(Activity.RESULT_OK,token);
- projection.registerCallback(new MediaProjection.Callback(){public void onStop(){if(running)stopSelf();}},new Handler(Looper.getMainLooper()));
- active=running=true;listen=false;peak=0;seen=0;status="กำลังตรวจ";
- new Thread(()->stream(uid),"YouTubeDSP").start();
+ projection.registerCallback(new MediaProjection.Callback(){public void onStop(){if(running){ready=false;stopSelf();}}},new Handler(Looper.getMainLooper()));
+ ready=false;active=running=true;listen=false;boolean auto=i.getBooleanExtra("auto",false);peak=0;seen=0;status="กำลังตรวจ";
+ new Thread(()->stream(uid,auto),"YouTubeDSP").start();
  }catch(Exception e){status="เริ่มไม่ได้ • "+e.getClass().getSimpleName();stopSelf();}
  return START_NOT_STICKY;
  }
- void stream(int uid){
+ void stream(int uid,boolean auto){
  AudioRecord r=null;AudioTrack t=null;
  try{
  android.os.Process.setThreadPriority(-16);
@@ -39,6 +39,9 @@ public class Music extends Service {
  AudioFormat in=new AudioFormat.Builder().setEncoding(2).setChannelMask(AudioFormat.CHANNEL_IN_STEREO).setSampleRate(48000).build();
  r=new AudioRecord.Builder().setAudioFormat(in).setAudioPlaybackCaptureConfig(cfg).setBufferSizeInBytes(Math.max(19200,AudioRecord.getMinBufferSize(48000,12,2))).build();
  r.startRecording();if(r.getRecordingState()!=3)throw new IllegalStateException();
+ if(!running)return;
+ ready=true;
+ AutoGate gate=new AutoGate(auto);
  short[] data=new short[960];Bank l=new Bank(),right=new Bank(1);double gain=0;
  while(running){
  int n=r.read(data,0,data.length,AudioRecord.READ_NON_BLOCKING);
@@ -47,6 +50,7 @@ public class Music extends Service {
  int v=0;for(int j=0;j<n;j++)v=Math.max(v,Math.abs((int)data[j]));
  peak=Math.max(v,peak*95/100);
  if(v>8)seen=SystemClock.elapsedRealtime();
+ if(gate.trigger(v,n)&&running)listen=true;
  if(!listen)Meter.music.push(data,n,true);
  if(!listen){if(t!=null){t.pause();t.flush();t.release();t=null;gain=0;}continue;}
  if(t==null){
@@ -58,7 +62,7 @@ public class Music extends Service {
  for(int j=0;j<n&&running&&listen;){int m=t.write(data,j,n-j);if(m<=0)throw new IllegalStateException();j+=m;}
  }
  }catch(Exception e){if(running)status="รับเสียงไม่ได้ • "+e.getClass().getSimpleName();}
- finally{if(r!=null)r.release();if(t!=null)t.release();if(running)stopSelf();}
+ finally{if(r!=null)r.release();if(t!=null)t.release();if(running){ready=false;stopSelf();}}
  }
- public void onDestroy(){running=active=listen=false;peak=0;seen=0;if(projection!=null)projection.stop();if(status.equals("กำลังตรวจ"))status="หยุดรับเสียงแล้ว";stopForeground(true);super.onDestroy();}
+ public void onDestroy(){running=active=listen=ready=false;peak=0;seen=0;if(projection!=null)projection.stop();if(status.equals("กำลังตรวจ"))status="หยุดรับเสียงแล้ว";stopForeground(true);super.onDestroy();}
 }

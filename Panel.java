@@ -6,9 +6,17 @@ import android.net.Uri;
 import java.util.Arrays;
 import org.json.*;
 public class Panel extends Activity{
+ boolean resumed,loaded,once;
+ void launchAuto(){
+ if(!resumed||!loaded||once)return;
+ once=true;
+ if(android.os.Build.VERSION.SDK_INT>=29&&!Music.active&&getSharedPreferences("auto",0).getBoolean("enabled",true)){
+ startActivity(new Intent(this,Live.class).putExtra("auto",true));
+ }
+ }
  WebView w; ValueCallback<Uri[]> pending;
  public void onCreate(android.os.Bundle b){
- super.onCreate(b);w=new WebView(this);w.setBackgroundColor(0xff080706);
+ super.onCreate(b);once=b!=null;w=new WebView(this);w.setBackgroundColor(0xff080706);
  android.widget.FrameLayout root=new android.widget.FrameLayout(this);root.addView(w);setContentView(root);
  root.setOnApplyWindowInsetsListener((v,i)->{v.setPadding(i.getSystemWindowInsetLeft(),i.getSystemWindowInsetTop(),i.getSystemWindowInsetRight(),i.getSystemWindowInsetBottom());return i.consumeSystemWindowInsets();});
  WebSettings s=w.getSettings();s.setJavaScriptEnabled(true);s.setMediaPlaybackRequiresUserGesture(false);s.setDomStorageEnabled(true);s.setAllowFileAccess(false);s.setBlockNetworkLoads(true);
@@ -32,11 +40,12 @@ public class Panel extends Activity{
  for(int i=0;i<30;i++)a[c][i]=Math.max(-12,Math.min(12,o.getJSONArray("g").getJSONArray(c).getDouble(i)));}
  Bank.volume=v;Bank.db=a;Bank.enabled=o.getBoolean("on");Bank.linked=o.getBoolean("link");
  Meter.selected=o.getInt("src")==1?Meter.input:Meter.music;
+ runOnUiThread(()->{loaded=true;launchAuto();});
  }catch(JSONException ignored){}}
  @JavascriptInterface public String values(){Meter m=Meter.selected;if(m!=null)m.read(vals);return Arrays.toString(vals);}
  }
- protected void onResume(){super.onResume();Meter.visible=true;getWindow().getDecorView().setSystemUiVisibility(5894);}
- protected void onPause(){Meter.visible=false;super.onPause();}
+ protected void onResume(){super.onResume();resumed=true;launchAuto();Meter.visible=true;getWindow().getDecorView().setSystemUiVisibility(5894);}
+ protected void onPause(){resumed=false;Meter.visible=false;super.onPause();}
  protected void onStop(){w.evaluateJavascript("document.querySelector('audio')?.pause()",null);super.onStop();}
  protected void onDestroy(){w.removeJavascriptInterface("Mixer");w.destroy();super.onDestroy();}
 }
